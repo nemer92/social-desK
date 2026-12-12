@@ -9,6 +9,9 @@ let pageOwnerFilter = 'all';
 let postStatusFilter = 'all';
 function normalizeState(data){
  if(!data||typeof data!=='object'||!Array.isArray(data.accounts)||!Array.isArray(data.pages)||!Array.isArray(data.posts)) throw new Error('ملف البيانات غير صالح');
+ if(data.accounts.some(a=>!a||typeof a.name!=='string'||!a.name.trim())) throw new Error('يوجد حساب بلا اسم في الملف');
+ const names=new Set(data.accounts.map(a=>a.name));
+ if(data.pages.some(p=>!p||typeof p.name!=='string'||!names.has(p.owner))) throw new Error('يوجد صفحة بلا حساب مسؤول صالح في الملف');
  return {accounts:data.accounts,pages:data.pages,posts:data.posts,activity:Array.isArray(data.activity)?data.activity:[]};
 }
 function load(){ try { const raw=localStorage.getItem(KEY); return raw?normalizeState(JSON.parse(raw)):structuredClone(initial); } catch { return structuredClone(initial); } }
@@ -80,7 +83,7 @@ function openModal(type,id=null){modalType=type;const item=id?state[type==='acco
  $('#entityForm').addEventListener('submit',e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());if(type==='account'){data.pages=pageCount(item.name||data.name);if(!data.name.trim()){alert('اكتب اسماً للحساب.');return;}const duplicate=state.accounts.some(a=>a.id!==item.id&&a.name.trim().toLowerCase()===data.name.trim().toLowerCase());if(duplicate){alert('يوجد حساب بهذا الاسم مسبقاً.');return;}}
  if(type==='page'){if(!state.accounts.some(a=>a.name===data.owner)){alert('اختر حساباً مسؤولاً موجوداً.');return;}if(!validWebUrl(data.url)){alert('أدخل رابطاً صحيحاً يبدأ بـ https:// أو http://');return;}}
  if(type==='post'&&!validWebUrl(data.url)){alert('أدخل رابطاً صحيحاً يبدأ بـ https:// أو http://');return;}
- if(edit){if(type==='account'&&item.name!==data.name){const oldName=item.name;state.pages.forEach(page=>{if(page.owner===oldName)page.owner=data.name;});}Object.assign(item,data);}else{data.id=Date.now();state[type==='account'?'accounts':type==='page'?'pages':'posts'].push(data);log(`تمت إضافة ${type==='account'?'حساب':type==='page'?'صفحة عامة':'منشور'}: ${data.name||data.title}`,type); }if(type==='post'&&!edit&&!data.date)data.date=new Date().toISOString().slice(0,10);if(type==='account'&&!edit)data.status='مضاف يدوياً';log(`تم حفظ ${type==='account'?'الحساب':type==='page'?'الصفحة':'المنشور'}: ${data.name||data.title}`,type);save();closeModal();shell();});
+ if(edit){if(type==='account'&&item.name!==data.name){const oldName=item.name;state.pages.forEach(page=>{if(page.owner===oldName)page.owner=data.name;});}Object.assign(item,data);}else{data.id=Date.now();state[type==='account'?'accounts':type==='page'?'pages':'posts'].push(data); }if(type==='post'&&!edit&&!data.date)data.date=new Date().toISOString().slice(0,10);if(type==='account'&&!edit)data.status='مضاف يدوياً';log(`تم حفظ ${type==='account'?'الحساب':type==='page'?'الصفحة':'المنشور'}: ${data.name||data.title}`,type);save();closeModal();shell();});
 }
 function field(name,label,value='',placeholder='',kind='text',area=false){return `<label class="field"><span>${label}</span>${area?`<textarea name="${name}" placeholder="${placeholder}">${esc(value||'')}</textarea>`:`<input name="${name}" type="${kind}" value="${esc(value??'')}" placeholder="${placeholder}" ${name==='name'||name==='url'?'required':''}>`}</label>`;}
 function selectField(name,label,options,value,required=false,placeholder='اختر من القائمة'){return `<label class="field"><span>${label}</span><select name="${name}" ${required?'required':''}><option value="" disabled ${value?'':'selected'}>${placeholder}</option>${options.map(o=>`<option value="${esc(o)}" ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;}
