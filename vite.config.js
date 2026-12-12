@@ -1,2 +1,6 @@
+
 import { defineConfig } from 'vite';
-export default defineConfig({ base: process.env.GITHUB_ACTIONS ? '/social-desk/' : './' });
+
+export default defineConfig({
+  base: '/social-desK/'
+});
