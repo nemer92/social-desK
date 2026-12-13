@@ -14,7 +14,7 @@ function metaAppId(){ return localStorage.getItem(META_CONFIG_KEY)||''; }
 function loadMetaSdk(appId){
  return new Promise((resolve,reject)=>{
   if(!appId){reject(new Error('أدخل Meta App ID أولاً من بطاقة ربط Meta.'));return;}
-  if(window.FB){try{window.FB.init({appId, cookie:true, xfbml:false, version:'v27.0'});resolve(window.FB);return;}catch(e){reject(e);return;}}
+  if(window.FB){resolve(window.FB);return;}
   window.fbAsyncInit=()=>{try{window.FB.init({appId,cookie:true,xfbml:false,version:'v27.0'});resolve(window.FB);}catch(e){reject(e);}};
   let script=document.getElementById('facebook-jssdk');
   if(!script){script=document.createElement('script');script.id='facebook-jssdk';script.async=true;script.defer=true;script.crossOrigin='anonymous';script.src='https://connect.facebook.net/en_US/sdk.js';script.onerror=()=>reject(new Error('تعذر تحميل مكتبة Meta. تحقق من الاتصال بالإنترنت.'));document.head.appendChild(script);}
@@ -31,7 +31,7 @@ async function connectMeta(){
     const profile=await fbApi('/me',{fields:'id,name'});
     const pageData=await fbApi('/me/accounts',{fields:'id,name,category,link,picture'});
     let account=state.accounts.find(a=>a.metaId===profile.id)||state.accounts.find(a=>a.name===profile.name);
-    if(account){account.name=profile.name;account.metaId=profile.id;account.metaConnected=true;account.label=account.label||'Facebook';}
+    if(account){const previousName=account.name;account.name=profile.name;account.metaId=profile.id;account.metaConnected=true;account.label=account.label||'Facebook';state.pages.forEach(p=>{if(p.owner===previousName)p.owner=profile.name;});}
     else{account={id:Date.now(),name:profile.name,label:'Facebook',note:'مرتبط عبر تسجيل الدخول الرسمي من Meta',metaId:profile.id,metaConnected:true};state.accounts.push(account);}
     const returned=Array.isArray(pageData.data)?pageData.data:[];
     for(const pg of returned){let p=state.pages.find(x=>x.metaPageId===pg.id);const record={id:p?.id||Date.now()+Math.floor(Math.random()*100000),name:pg.name,owner:profile.name,category:pg.category||'Facebook Page',url:pg.link||('https://www.facebook.com/'+pg.id),metaPageId:pg.id,source:'meta'};if(p)Object.assign(p,record);else state.pages.push(record);}
