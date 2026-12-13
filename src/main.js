@@ -26,7 +26,8 @@ async function connectMeta(){
  if(/^\d{5,}$/.test(entered))localStorage.setItem(META_CONFIG_KEY,entered);
  const appId=entered;
  try{
-  const FB=await loadMetaSdk(appId);
+  if(!window.FB){loadMetaSdk(appId).then(()=>alert('تم تجهيز نافذة Meta. اضغط «ربط حساب Facebook» مرة ثانية لبدء تسجيل الدخول.')).catch(error=>alert(error.message));return;}
+  const FB=window.FB;
   FB.login(async response=>{
    if(!response?.authResponse){alert('تم إلغاء تسجيل الدخول أو لم تتم الموافقة على الصلاحيات.');return;}
    try{
@@ -45,7 +46,7 @@ async function connectMeta(){
  }catch(error){alert(error.message);}
 }
 function disconnectMeta(){if(!metaConnection){alert('لا يوجد اتصال نشط في هذه الجلسة.');return;}metaConnection=null;alert('تم إنهاء حالة الاتصال في هذه الجلسة. بيانات الحساب والصفحات المحفوظة لم تُحذف.');shell();}
-function saveMetaAppId(){const input=$('#metaAppId');const value=(input?.value||'').trim();if(!/^\d{5,}$/.test(value)){alert('أدخل Meta App ID الرقمي الصحيح.');return;}localStorage.setItem(META_CONFIG_KEY,value);alert('تم حفظ App ID على هذا المتصفح.');}
+function saveMetaAppId(){const input=$('#metaAppId');const value=(input?.value||'').trim();if(!/^\d{5,}$/.test(value)){alert('أدخل Meta App ID الرقمي الصحيح.');return;}localStorage.setItem(META_CONFIG_KEY,value);loadMetaSdk(value).then(()=>alert('تم حفظ App ID وتجهيز مكتبة Meta. يمكنك الآن الضغط على «ربط حساب Facebook».')).catch(error=>alert('تم حفظ App ID لكن تعذر تجهيز Meta: '+error.message));}
 
 function normalizeState(data){
  if(!data||typeof data!=='object'||!Array.isArray(data.accounts)||!Array.isArray(data.pages)||!Array.isArray(data.posts)) throw new Error('ملف البيانات غير صالح');
