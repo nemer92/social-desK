@@ -22,7 +22,9 @@ function loadMetaSdk(appId){
 }
 function fbApi(path,params={}){return new Promise((resolve,reject)=>window.FB.api(path,'get',params,response=>{if(!response||response.error)reject(new Error(response?.error?.message||'تعذر قراءة البيانات من Meta.'));else resolve(response);}));}
 async function connectMeta(){
- const appId=metaAppId();
+ const entered=($('#metaAppId')?.value||metaAppId()).trim();
+ if(/^\d{5,}$/.test(entered))localStorage.setItem(META_CONFIG_KEY,entered);
+ const appId=entered;
  try{
   const FB=await loadMetaSdk(appId);
   FB.login(async response=>{
@@ -38,12 +40,12 @@ async function connectMeta(){
     metaConnection={id:profile.id,name:profile.name,pages:returned.length};
     log('تم ربط حساب Meta وجلب '+returned.length+' صفحة','account');save();shell();
     alert('تم الربط بنجاح. الحساب: '+profile.name+' — الصفحات التي أتاحتها Meta: '+returned.length+'.');
-   }catch(error){alert('تم تسجيل الدخول، لكن تعذّر جلب الحساب أو الصفحات: '+error.message+'\\nتأكد من تفعيل الصلاحيات المطلوبة في تطبيق Meta.');}
+   }catch(error){alert('تم تسجيل الدخول، لكن تعذّر جلب الحساب أو الصفحات: '+error.message+'\nتأكد من تفعيل الصلاحيات المطلوبة في تطبيق Meta.');}
   },{scope:'public_profile,pages_show_list,pages_read_engagement',return_scopes:true});
  }catch(error){alert(error.message);}
 }
 function disconnectMeta(){if(!metaConnection){alert('لا يوجد اتصال نشط في هذه الجلسة.');return;}metaConnection=null;alert('تم إنهاء حالة الاتصال في هذه الجلسة. بيانات الحساب والصفحات المحفوظة لم تُحذف.');shell();}
-function saveMetaAppId(){const input=$('#metaAppId');const value=(input?.value||'').trim();if(!/^\\d{5,}$/.test(value)){alert('أدخل Meta App ID الرقمي الصحيح.');return;}localStorage.setItem(META_CONFIG_KEY,value);alert('تم حفظ App ID على هذا المتصفح.');}
+function saveMetaAppId(){const input=$('#metaAppId');const value=(input?.value||'').trim();if(!/^\d{5,}$/.test(value)){alert('أدخل Meta App ID الرقمي الصحيح.');return;}localStorage.setItem(META_CONFIG_KEY,value);alert('تم حفظ App ID على هذا المتصفح.');}
 
 function normalizeState(data){
  if(!data||typeof data!=='object'||!Array.isArray(data.accounts)||!Array.isArray(data.pages)||!Array.isArray(data.posts)) throw new Error('ملف البيانات غير صالح');
